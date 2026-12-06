@@ -52,22 +52,29 @@ with st.sidebar:
     mode = st.radio("Prix utilisés pour planifier", ["Information parfaite", "Prévision XGBoost"])
     offline = st.checkbox("Mode hors ligne (données synthétiques)", False)
 
+@st.cache_data(show_spinner="Optimisation sur 8 760 heures…", max_entries=64)
+def compute(peak, grid_lim, p, d, grid_ch, capex_e, capex_p, rate, use_forecast, offline):
+    df, _ = get_data(peak, offline)
+    sc = Scenario()
+    sc = replace(
+        sc,
+        pv=replace(sc.pv, peak_mw=peak),
+        grid=replace(sc.grid, export_limit_mw=grid_lim, allow_grid_charging=grid_ch),
+        battery=replace(sc.battery, power_mw=p, duration_h=d),
+        economics=replace(sc.economics, capex_energy_eur_kwh=capex_e, capex_power_eur_kw=capex_p,
+                          discount_rate=rate),
+    )
+    plan = get_forecast(df)[0] if use_forecast else None
+    return run_case(df, sc, plan)
+
+
 df, sources = get_data(peak, offline)
-sc = Scenario()
-sc = replace(
-    sc,
-    pv=replace(sc.pv, peak_mw=peak),
-    grid=replace(sc.grid, export_limit_mw=grid_lim, allow_grid_charging=grid_ch),
-    battery=replace(sc.battery, power_mw=p, duration_h=d),
-    economics=replace(sc.economics, capex_energy_eur_kwh=capex_e, capex_power_eur_kw=capex_p, discount_rate=rate),
-)
 plan = None
 if mode == "Prévision XGBoost":
     plan, fm = get_forecast(df)
     st.sidebar.caption(f"MAE prévision : {fm['mae_xgb']:.1f} €/MWh (naïf J-1 : {fm['mae_naive_d1']:.1f})")
 
-with st.spinner("Optimisation sur 8 760 heures…"):
-    case = run_case(df, sc, plan)
+case = compute(peak, grid_lim, p, d, grid_ch, capex_e, capex_p, rate, plan is not None, offline)
 
 fmt = lambda x: f"{x:,.0f}".replace(",", " ")  # noqa: E731
 c = st.columns(5)
@@ -99,7 +106,7 @@ if plan is not None:
 fig.update_yaxes(title_text="MW", row=1, col=1)
 fig.update_yaxes(title_text="€/MWh", row=2, col=1)
 fig.update_layout(height=560, barmode="relative", legend=dict(orientation="h", y=1.08), margin=dict(t=30))
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 with st.expander("Données horaires"):
     st.dataframe(w.round(2))

@@ -13,7 +13,8 @@ _baseline_cache: dict = {}
 
 
 def pv_only(df: pd.DataFrame, sc: Scenario):
-    key = (id(df), sc.grid.export_limit_mw)
+    key = (len(df), round(float(df["pv_mw"].sum()), 6), round(float(df["price_eur_mwh"].sum()), 6),
+           sc.grid.export_limit_mw, sc.grid.allow_grid_charging)
     if key not in _baseline_cache:
         _baseline_cache[key] = optimize_dispatch(
             df["pv_mw"], df["price_eur_mwh"], replace(sc.battery, power_mw=0.0), sc.grid
