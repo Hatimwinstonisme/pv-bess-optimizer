@@ -1,5 +1,9 @@
 # 🔋 PV + BESS Optimizer : combien vaut une batterie à côté d'une centrale solaire ?
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://pv-bess-optimizer-hatim.streamlit.app/)
+
+**👉 Tester l'application en ligne : https://pv-bess-optimizer-hatim.streamlit.app/** (si elle est en veille, cliquer sur « Wake up » et attendre ~30 s)
+
 > **Question :** pour une centrale PV de 10 MWc raccordée à 7 MW, sur un marché où les prix de midi tombent à 0 €/MWh, quelle batterie ajouter et est-ce rentable ?
 
 Modèle d'optimisation horaire (8 760 h) d'une centrale **PV + batterie** vendant sur le marché **day-ahead ibérique (OMIE)**. La production vient de **PVGIS** et les prix sont réels. Le projet compare un pilotage avec **information parfaite** et un pilotage basé sur une **prévision XGBoost**, puis évalue la batterie (**VAN, TRI, LCOS**) pour 15 dimensionnements.

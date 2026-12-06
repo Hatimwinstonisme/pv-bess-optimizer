@@ -32,7 +32,9 @@ def get_forecast(df):
     return crossfit_forecast(df)
 
 
-st.title("🔋 Optimiseur PV + batterie : arbitrage sur le marché day-ahead")
+st.title("🔋 Optimiseur PV + batterie")
+st.markdown("**Arbitrage sur le marché day-ahead ibérique (données réelles 2023)** · "
+            "[Code source](https://github.com/Hatimwinstonisme/pv-bess-optimizer)")
 st.caption("Pyomo + HiGHS pour le dispatch horaire sur un an, XGBoost pour la prévision des prix. "
            "Données : PVGIS (production) et OMIE (prix spot Espagne).")
 
@@ -69,10 +71,10 @@ with st.spinner("Optimisation sur 8 760 heures…"):
 
 fmt = lambda x: f"{x:,.0f}".replace(",", " ")  # noqa: E731
 c = st.columns(5)
-c[0].metric("Revenu PV seul", f"{case['pv_only_revenue_eur'] / 1e6:.2f} M€/an")
-c[1].metric("PV + BESS", f"{case['pv_bess_revenue_eur'] / 1e6:.2f} M€/an",
+c[0].metric("PV seul (€/an)", f"{case['pv_only_revenue_eur'] / 1e6:.2f} M")
+c[1].metric("PV + BESS (€/an)", f"{case['pv_bess_revenue_eur'] / 1e6:.2f} M",
             f"{case['added_revenue_eur'] / 1e3:+.0f} k€")
-c[2].metric("VAN batterie", f"{case['npv_eur'] / 1e6:.2f} M€")
+c[2].metric("VAN batterie (€)", f"{case['npv_eur'] / 1e6:.2f} M")
 c[3].metric("TRI", "n/a" if case["irr"] is None else f"{case['irr']:.1%}")
 c[4].metric("Cycles / an", f"{case['equivalent_cycles']:.0f}")
 st.caption(f"Sources : PV = {sources['pv']} · prix = {sources['price']} · "
