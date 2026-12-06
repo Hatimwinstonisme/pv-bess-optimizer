@@ -166,6 +166,12 @@ def load_inputs(site: Site, pv: PVPlant, offline: bool = False) -> tuple[pd.Data
     results must never silently rest on made-up data.
     """
     idx = pd.date_range(f"{site.year}-01-01", f"{site.year}-12-31 23:00", freq="h", tz="UTC")
+    snap = processed_path(site, pv)
+    if not offline and snap.exists():  # bundled snapshot: instant start, no download
+        d = pd.read_csv(snap, index_col=0)
+        d.index = pd.to_datetime(d.index, utc=True)
+        df = pd.DataFrame({"pv_mw": d["pv_mw_per_mwp"] * pv.peak_mw, "price_eur_mwh": d["price_eur_mwh"]})
+        return df.reindex(idx), {"pv": "PVGIS 5.3 (JRC)", "price": "OMIE day-ahead Espagne"}
     if offline:
         pv_s = synthetic_pv(idx, pv.peak_mw, site.lat)
         price_s = synthetic_prices(idx)
@@ -177,4 +183,14 @@ def load_inputs(site: Site, pv: PVPlant, offline: bool = False) -> tuple[pd.Data
     df = pd.concat([pv_s.reindex(idx), price_s.reindex(idx)], axis=1)
     df["pv_mw"] = df["pv_mw"].fillna(0.0).clip(lower=0)
     df["price_eur_mwh"] = df["price_eur_mwh"].interpolate(limit_direction="both")
+    if not offline:
+        snap.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame({"pv_mw_per_mwp": (df["pv_mw"] / pv.peak_mw).round(5),
+                      "price_eur_mwh": df["price_eur_mwh"]}).to_csv(snap)
     return df, sources
+
+
+def processed_path(site: Site, pv: PVPlant) -> Path:
+    """Hourly snapshot (PV per MWp + price) shipped with the repo for this site/year/orientation."""
+    return (DATA_DIR.parent / "processed"
+            / f"inputs_{site.year}_{site.lat:.2f}_{site.lon:.2f}_{pv.tilt_deg:g}_{pv.azimuth_deg:g}_{pv.system_loss_pct:g}.csv")
