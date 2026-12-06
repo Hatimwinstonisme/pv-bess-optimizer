@@ -5,4 +5,5 @@ __pycache__/
 data/raw/
 results/*.csv
 results/run_log.txt
-linkedin_post.md
+linkedin_post*.md
+screenshots_tmp/
